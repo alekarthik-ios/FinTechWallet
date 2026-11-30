@@ -19,6 +19,10 @@ let package = Package(
         .target(
             name: "CoreNetworking"
         ),
+        .testTarget(
+            name: "CoreNetworkingTests",
+            dependencies: ["CoreNetworking"]
+        )
 
     ],
     swiftLanguageModes: [.v6]
