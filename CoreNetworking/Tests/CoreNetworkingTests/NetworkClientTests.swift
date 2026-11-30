@@ -64,4 +64,16 @@ final class NetworkClientTests: XCTestCase {
         }
         
     }
+    
+    func test_http401_errorDescription_isSessionExpired() {
+            
+            let error = NetworkError.http(status: 401)
+            XCTAssertEqual(error.errorDescription, "Your session has expired. Please log in again.")
+        }
+        
+    func test_http503_errorDescription_isSomethingWrong(){
+            
+            let error = NetworkError.http(status: 503)
+            XCTAssertEqual(error.errorDescription, "Something went wrong on our side. Please try again.")
+        }
 }
