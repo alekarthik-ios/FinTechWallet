@@ -14,7 +14,6 @@ public enum Endpoint
     case getTransactions
     
     
-    
     public var path: String {
         switch self {
         case .login:
@@ -25,6 +24,7 @@ public enum Endpoint
             return "/send-money"
         case .getTransactions:
             return "/transactions"
+        
         }
         
     }
@@ -53,6 +53,15 @@ public enum Endpoint
             return ["amount": amount, "recipientId": recipientId]
         case .getTransactions:
             return nil
+        }
+    }
+    
+    public var requiresAuth: Bool {
+        switch self {
+        case .login:
+            return false
+        case .getWallet, .sendMoney, .getTransactions:
+            return true
         }
     }
 }

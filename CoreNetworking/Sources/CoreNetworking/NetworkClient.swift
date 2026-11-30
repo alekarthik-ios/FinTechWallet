@@ -8,38 +8,52 @@
 import Foundation
 
 public struct NetworkClient: NetworkClientProtocol {
-    var baseURL: String
+    let baseURL: String
+    let tokenProvider: TokenProvider
     
-    public init(baseURL: String) {
+    public init(baseURL: String, tokenProvider: TokenProvider) {
         self.baseURL = baseURL
+        self.tokenProvider = tokenProvider
     }
     
-    public func request<T: Decodable> (endpoint:Endpoint ) async throws-> T {
+    
+    func makeRequest(for endpoint: Endpoint, token: String?) throws -> URLRequest{
         
-        guard let url = URL(string: baseURL + endpoint.path) else {
+        guard let url = URL(string: baseURL + endpoint.path) else{
             throw URLError(.badURL)
         }
         
         var request = URLRequest(url: url)
-        
         request.httpMethod = endpoint.method
-        
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         
-        if let body = endpoint.body {
+        if let body = endpoint.body{
             request.httpBody = try JSONSerialization.data(withJSONObject: body)
         }
         
-        let (data, response) = try await URLSession.shared.data(for: request)
-        
-        guard let httpResponse = response as? HTTPURLResponse,
-              (200...299).contains(httpResponse.statusCode) else {
-            throw URLError(.badServerResponse)
+        if endpoint.requiresAuth {
+            guard let token else { throw NetworkError.missingToken }   // no wristband → don't send
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }
-        
-        let result = try JSONDecoder().decode(T.self, from: data)
-        
-        return result
-        
+        return request                                                 // hand back the packed envelope
     }
+
+    static func validate(_ response: URLResponse) throws {
+        // G, split in two so each failure says what happened
+        guard let http = response as? HTTPURLResponse else {
+            throw NetworkError.invalidResponse                         // not an HTTP reply at all
+        }
+        guard (200...299).contains(http.statusCode) else {
+            throw NetworkError.http(status: http.statusCode)           // e.g. 401, 500
+        }
+    }
+
+    public func request<T: Decodable>(endpoint: Endpoint) async throws -> T {
+        let token = endpoint.requiresAuth ? try await tokenProvider.accessToken() : nil
+        let request = try makeRequest(for: endpoint, token: token)     // A–E now live here
+        let (data, response) = try await URLSession.shared.data(for: request) // F stays
+        try Self.validate(response)                                    // G now lives here
+        return try JSONDecoder().decode(T.self, from: data)            // H stays
+    }
+
 }

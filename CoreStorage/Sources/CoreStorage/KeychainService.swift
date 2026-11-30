@@ -75,3 +75,27 @@ public final class KeychainService: KeychainServiceProtocol {
 }
 
 
+func isValid(_ s: String) -> Bool{
+    var braces = ""
+    
+    for ch in s{
+        if ch == "("  || ch == "[" || ch == "{" {
+           braces.append(ch)
+        } else{
+            switch ch {
+            case ")":
+                if braces.last != "(" {return false}
+            case "]":
+                if braces.last != "[" {return false}
+            case "}":
+                if braces.last != "{" {return false}
+            default:
+                return false
+                
+            }
+            braces.removeLast()
+            
+         }
+    }
+    return braces.isEmpty
+}
