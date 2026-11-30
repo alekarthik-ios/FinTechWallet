@@ -5,8 +5,8 @@
 //  Created by Karthik Ale on 11/22/26.
 //
 
-
-public enum NetworkError: Error, Equatable{
+import Foundation
+public enum NetworkError: Error, Equatable, LocalizedError{
     case http(status: Int)     //served answered with a non 2xx stamp
     case invalidResponse       //the reply wasn't an http response at all
     case missingToken
