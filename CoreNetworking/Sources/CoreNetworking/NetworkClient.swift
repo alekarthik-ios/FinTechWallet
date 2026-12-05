@@ -27,9 +27,7 @@ public struct NetworkClient: NetworkClientProtocol {
         request.httpMethod = endpoint.method
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         
-        if let body = endpoint.body{
-            request.httpBody = try JSONSerialization.data(withJSONObject: body)
-        }
+        request.httpBody = try endpoint.bodyData()
         
         if endpoint.requiresAuth {
             guard let token else { throw NetworkError.missingToken }   // no wristband → don't send
