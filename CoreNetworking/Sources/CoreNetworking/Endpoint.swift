@@ -42,16 +42,13 @@ public enum Endpoint
         }
     }
     
-    public var body: [String: Any]? {
-        
-        switch self {
+    func bodyData() throws -> Data?{
+        switch self{
         case .login(let email, let password):
-            return ["email": email, "password": password]
-        case .getWallet:
-            return nil
+            return try JSONEncoder().encode(LoginBody(email: email, password: password))
         case .sendMoney(let amount, let recipientId):
-            return ["amount": amount, "recipientId": recipientId]
-        case .getTransactions:
+            return try JSONEncoder().encode(SendMoneyBody(amount: amount, recipientId: recipientId))
+        case .getWallet, .getTransactions:
             return nil
         }
     }

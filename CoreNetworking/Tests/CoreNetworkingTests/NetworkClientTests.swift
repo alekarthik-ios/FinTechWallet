@@ -82,4 +82,15 @@ final class NetworkClientTests: XCTestCase {
         XCTAssertEqual(error.localizedDescription, "Your session has expired. Please log in again.")
     }
     
+    func test_makeRequest_SendMoney_buildBody() throws {
+        
+        let id = UUID()
+        let amount = Decimal(string: "12.34")!
+        
+        let request = try sut.makeRequest(for: .sendMoney(amount: amount, recipientId: id), token: "abc")
+           
+        let sent = try JSONDecoder().decode(SendMoneyBody.self, from: XCTUnwrap(request.httpBody))
+        XCTAssertEqual(sent.recipientId, id)
+        XCTAssertEqual(sent.amount, amount)
+       }
 }
