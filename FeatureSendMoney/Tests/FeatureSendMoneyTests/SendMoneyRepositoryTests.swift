@@ -33,7 +33,7 @@ final class SendMoneyRepositoryTests: XCTestCase {
 
         // Act + Assert: it must throw the right error
         do {
-            _ = try await sut.sendMoney(amount: 10, recipientId: "bob", authToken: "t")
+            _ = try await sut.sendMoney(amount: 10, recipientId: "bob", authToken: "t", idempotencyKey: UUID())
             XCTFail("Expected invalidRecipientID")
         } catch {
             XCTAssertEqual(error as? SendMoneyError, .invalidRecipientID)

@@ -40,7 +40,7 @@ final class SendMoneyUseCaseTests: XCTestCase {
                 timestamp: Date()
             )
     
-        let result = try await useCase.execute(amount: 50.0, recipientId: "karthikale")
+        let result = try await useCase.execute(amount: 50.0, recipientId: "karthikale", idempotencyKey: UUID())
         
         XCTAssertEqual(result.amount, 50.0)
         XCTAssertEqual(result.recipient, "karthikale")
@@ -50,7 +50,7 @@ final class SendMoneyUseCaseTests: XCTestCase {
     func test_throwsNotAuthenticated_whenNoToken() async throws {
         
         do {
-            _ = try await useCase.execute(amount: 50.0, recipientId: "karthikale")
+            _ = try await useCase.execute(amount: 50.0, recipientId: "karthikale", idempotencyKey: UUID())
             XCTFail("Expected error not thrown")
         }catch {
             XCTAssertEqual(error as? SendMoneyError, .notAuthenticated)
@@ -69,7 +69,7 @@ final class SendMoneyUseCaseTests: XCTestCase {
         
         
         do {
-            _ = try await useCase.execute(amount: -40.0, recipientId: "karthikale")
+            _ = try await useCase.execute(amount: -40.0, recipientId: "karthikale", idempotencyKey: UUID())
             XCTFail("should have thrown")
         }catch {
             XCTAssertEqual(error as? SendMoneyError, .invalidAmount)
@@ -87,7 +87,7 @@ final class SendMoneyUseCaseTests: XCTestCase {
         mockKeychain.dataToReturn = encodedToken
         
         do {
-            _ = try await useCase.execute(amount: 40.0, recipientId: "")
+            _ = try await useCase.execute(amount: 40.0, recipientId: "", idempotencyKey: UUID())
             XCTFail("should have thrown")
         }catch {
             XCTAssertEqual(error as? SendMoneyError, .invalidRecipientID)

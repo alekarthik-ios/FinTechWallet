@@ -24,10 +24,21 @@ public final class SendMoneyViewModel: ObservableObject {
         self.sendMoneyUseCase = sendMoneyUseCase
     }
     
-    @Published public var amount: String = ""
-    @Published public var recipientId: String = ""
+    @Published public var amount: String = "" {
+        didSet { if amount != oldValue { idempotencyKey = nil } }        // edited → a new payment
+    }
+    @Published public var recipientId: String = "" {
+        didSet { if recipientId != oldValue { idempotencyKey = nil } }   // edited → a new payment
+    }
     @Published public var state: SendState = .idle
     public var onBackTapped: (() -> Void)?
+
+    /// FTW-5: one key per payment. Created on the first Send, reused on retry,
+    /// cleared on success or when the amount or recipient changes.
+    /// Only this ViewModel creates or changes it.
+    private(set) var idempotencyKey: UUID?
+
+    static let unconfirmedPaymentMessage = "We couldn't confirm your payment. Try again."
     
     public var isSending: Bool {
         if case .sending = state {return true}else {
@@ -45,13 +56,20 @@ public final class SendMoneyViewModel: ObservableObject {
             return
         }
         
+        let key = idempotencyKey ?? UUID()      // reuse the key when retrying the same payment
+        idempotencyKey = key
+        
         self.state = .sending                   //fires a rebuild
         
         do {
-            try await sendMoneyUseCase.execute(amount: amountValue, recipientId: recipientId)
+            _ = try await sendMoneyUseCase.execute(amount: amountValue, recipientId: recipientId, idempotencyKey: key)
+            idempotencyKey = nil                // paid → the next Send is a new payment
             state = .success
+        } catch is URLError {
+            // Timeout or network error: the server may have charged. Keep the key so Try again is safe.
+            state = .failure(Self.unconfirmedPaymentMessage)
         } catch {
-            state = .failure(error.localizedDescription)
+            state = .failure(error.localizedDescription)   // key kept on any failure
         }
         
     }

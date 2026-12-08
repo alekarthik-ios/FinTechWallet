@@ -12,7 +12,7 @@ import CoreStorage
 
 
 public protocol SendMoneyUseCaseProtocol: Sendable {
-    func execute(amount: Decimal, recipientId: String) async throws-> Transaction
+    func execute(amount: Decimal, recipientId: String, idempotencyKey: UUID) async throws-> Transaction
 }
 
 public final class SendMoneyUseCase: SendMoneyUseCaseProtocol {
@@ -24,7 +24,7 @@ public final class SendMoneyUseCase: SendMoneyUseCaseProtocol {
         self.keychainService = keychainService
     }
     
-    public func execute(amount: Decimal, recipientId: String) async throws -> Transaction {
+    public func execute(amount: Decimal, recipientId: String, idempotencyKey: UUID) async throws -> Transaction {
         
         guard let data = try await keychainService.read(forKey: "authToken")else {
             throw SendMoneyError.notAuthenticated
@@ -36,7 +36,7 @@ public final class SendMoneyUseCase: SendMoneyUseCaseProtocol {
             throw SendMoneyError.invalidRecipientID
         }
         let token = try JSONDecoder().decode(AuthToken.self, from: data)
-        let transaction = try await sendMoneyRepository.sendMoney(amount: amount, recipientId: recipientId, authToken: token.accessToken)
+        let transaction = try await sendMoneyRepository.sendMoney(amount: amount, recipientId: recipientId, authToken: token.accessToken, idempotencyKey: idempotencyKey)
         return transaction
     }
 }

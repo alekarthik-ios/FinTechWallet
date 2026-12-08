@@ -9,26 +9,33 @@ import Foundation
 import SharedModels
 @testable import FeatureSendMoney
 
-struct MockNotConfigured: Error{
-    
-}
+struct MockNotConfigured: Error{}
 
 @MainActor
-final class MockSendMoneyUseCase: SendMoneyUseCaseProtocol, @unchecked Sendable {
+final class MockSendMoneyUseCase: SendMoneyUseCaseProtocol, @unchecked Sendable {     //Safe to send
     
-    var executeCallCount: Int = 0
     var resultToreturn: Transaction?
     var errorToReturn: Error?
+    var failFirstCall = false    //throws timeout on first call only
     var delay: Duration = .zero
     
+    var executeCallCount = 0
     var captureAmount: Decimal?
     var captureRecipient: String?
+    var receivedkeys: [UUID] = []
     
-    func execute(amount: Decimal, recipientId: String) async throws -> Transaction {
+    func execute(amount: Decimal, recipientId: String, idempotencyKey: UUID) async throws -> Transaction {
         executeCallCount += 1
         captureAmount = amount
         captureRecipient = recipientId
-        try await Task.sleep(for: delay)
+        receivedkeys.append(idempotencyKey)
+        
+        try await Task.sleep(for: delay)        // simulate a slow network
+        
+        if failFirstCall && executeCallCount == 1 {
+            throw URLError(.timedOut)
+        }
+        
         if let errorToReturn = errorToReturn {
             throw errorToReturn
         }

@@ -49,11 +49,13 @@ public struct SendMoneyView: View {
                     .padding()
                     .background(.white)
                     .cornerRadius(12)
+                    .disabled(viewModel.isSending)
                 
                 TextField("Recipient ID", text: $viewModel.recipientId)
                     .padding()
                     .background(.white)
                     .cornerRadius(12)
+                    .disabled(viewModel.isSending)
                 
                 Button {
                     Task { await viewModel.sendMoney() }

@@ -92,8 +92,55 @@ final class SendMoneyViewModelTests: XCTestCase {
         
         //Assert
         XCTAssertEqual(mock.executeCallCount, 1)
+    }
+    
+    func test_retryAfterTimeout_reusesSameKey() async {
         
+        let mock = MockSendMoneyUseCase()
+        mock.failFirstCall = true
+        mock.resultToreturn = Transaction(id: UUID(), amount: 25, recipient: "bob", status: .completed, timestamp: Date())
+        let sut = SendMoneyViewModel(sendMoneyUseCase: mock)
+        sut.amount = "25"
+        sut.recipientId = "bob"
         
+        _ = await sut.sendMoney() // timeout
+        _ = await sut.sendMoney() // user taps retry
+        
+        XCTAssertEqual(mock.receivedkeys.count, 2)
+        XCTAssertEqual(mock.receivedkeys.first, mock.receivedkeys.last)
+    }
+    
+    // FTW-5 test : edit the amount, then send -> a NEW key
+    func test_editAmountAfterTimeout_thenSend_usesNewKey() async {
+        let mock = MockSendMoneyUseCase()
+        mock.failFirstCall = true
+        mock.resultToreturn = Transaction(id: UUID(), amount: 30, recipient: "bob", status: .completed, timestamp: Date())
+        let sut = SendMoneyViewModel(sendMoneyUseCase: mock)
+        sut.amount = "25"
+        sut.recipientId = "bob"
+        
+        await sut.sendMoney()   // timeout, key kept
+        sut.amount = "30"       // edit -> key cleared
+        await sut.sendMoney()
+        
+        XCTAssertEqual(mock.receivedkeys.count, 2)
+        XCTAssertNotEqual(mock.receivedkeys.first, mock.receivedkeys.last)
+    }
+    
+    // FTW-5 test : success, then the next send -> a NEW key
+    func test_successThenNextSend_usesNewKey() async {
+        let mock = MockSendMoneyUseCase()
+        mock.resultToreturn = Transaction(id: UUID(), amount: 25, recipient: "bob", status: .completed, timestamp: Date())
+        let sut = SendMoneyViewModel(sendMoneyUseCase: mock)
+        sut.amount = "25"
+        sut.recipientId = "bob"
+        
+        await sut.sendMoney()
+        XCTAssertNil(sut.idempotencyKey, "key should be cleared after success")
+        await sut.sendMoney()
+        
+        XCTAssertEqual(mock.receivedkeys.count, 2)
+        XCTAssertNotEqual(mock.receivedkeys.first, mock.receivedkeys.last)
     }
     
 }
