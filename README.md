@@ -1,4 +1,6 @@
 # FinTechWallet
+How I work:
+  AI drafts code from my specs; my reviews and tests catch its mistakes. See AI_REVIEW_LOG.md
 
 # FinTech Wallet App
 
