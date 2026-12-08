@@ -6,11 +6,11 @@
 //
 import Foundation
 
-public enum Endpoint
+public enum Endpoint: Sendable
 {
     case login (email: String, password: String)
     case getWallet
-    case sendMoney (amount: Decimal, recipientId: UUID)
+    case sendMoney (amount: Decimal, recipientId: UUID, idempotencyKey: UUID)
     case getTransactions
     
     
@@ -46,7 +46,7 @@ public enum Endpoint
         switch self{
         case .login(let email, let password):
             return try JSONEncoder().encode(LoginBody(email: email, password: password))
-        case .sendMoney(let amount, let recipientId):
+        case .sendMoney(let amount, let recipientId, _):
             return try JSONEncoder().encode(SendMoneyBody(amount: amount, recipientId: recipientId))
         case .getWallet, .getTransactions:
             return nil

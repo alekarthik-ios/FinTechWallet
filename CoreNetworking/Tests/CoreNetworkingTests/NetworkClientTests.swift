@@ -87,10 +87,19 @@ final class NetworkClientTests: XCTestCase {
         let id = UUID()
         let amount = Decimal(string: "12.34")!
         
-        let request = try sut.makeRequest(for: .sendMoney(amount: amount, recipientId: id), token: "abc")
+        let request = try sut.makeRequest(for: .sendMoney(amount: amount, recipientId: id, idempotencyKey: UUID()), token: "abc")
            
         let sent = try JSONDecoder().decode(SendMoneyBody.self, from: XCTUnwrap(request.httpBody))
         XCTAssertEqual(sent.recipientId, id)
         XCTAssertEqual(sent.amount, amount)
        }
+    
+    
+    func test_makeRequest_SendMoney_setsIdempotencyKeyHeader() throws {
+        let key = UUID()
+        
+        let request = try sut.makeRequest(for: .sendMoney(amount: 12, recipientId: UUID(), idempotencyKey: key), token: "abc")
+        
+        XCTAssertEqual(request.value(forHTTPHeaderField: "Idempotency-Key"), key.uuidString)
+    }
 }

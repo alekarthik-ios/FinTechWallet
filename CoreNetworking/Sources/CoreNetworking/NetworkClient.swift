@@ -33,6 +33,11 @@ public struct NetworkClient: NetworkClientProtocol {
             guard let token else { throw NetworkError.missingToken }   // no wristband → don't send
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }
+
+        // FTW-5: the key comes from SendMoneyViewModel; we only copy it onto the request.
+        if case .sendMoney(_, _, let idempotencyKey) = endpoint {
+            request.setValue(idempotencyKey.uuidString, forHTTPHeaderField: "Idempotency-Key")
+        }
         return request                                                 // hand back the packed envelope
     }
 
